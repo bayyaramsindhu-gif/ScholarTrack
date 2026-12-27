@@ -285,3 +285,48 @@ def test_two_students_have_separate_document_progress(server):
     assert view_b["documents_done"] == 0
     assert view_a["completion"] == 25
     assert view_b["completion"] == 0
+def test_student_cannot_modify_another_students_application(server):
+    student_a = call(
+        server, "/register", "POST",
+        {**STUDENT, "email": "owner_test@example.com"}
+    )[1]["token"]
+
+    student_b = call(
+        server, "/register", "POST",
+        {**STUDENT, "email": "other_test@example.com"}
+    )[1]["token"]
+
+    scholarships = call(server, "/scholarships", token=student_a)[1]
+    target = next(s for s in scholarships if s["slug"] == "attendance-care")
+    scholarship_id = target["id"]
+
+    # Student A creates the application.
+    assert call(
+        server, f"/applications/{scholarship_id}", "POST",
+        token=student_a
+    )[0] == 200
+
+    # Student B cannot update or delete Student A's application.
+    assert call(
+        server, f"/applications/{scholarship_id}", "PATCH",
+        {"submitted": True}, student_b
+    )[0] == 404
+
+    assert call(
+        server, f"/applications/{scholarship_id}", "DELETE",
+        token=student_b
+    )[0] == 404
+
+    # Student A's application must still exist and remain unchanged.
+    owner_view = next(
+        s for s in call(server, "/scholarships", token=student_a)[1]
+        if s["id"] == scholarship_id
+    )
+
+    other_view = next(
+        s for s in call(server, "/scholarships", token=student_b)[1]
+        if s["id"] == scholarship_id
+    )
+
+    assert owner_view["status"] == "In Progress"
+    assert other_view["status"] == "Not Started"

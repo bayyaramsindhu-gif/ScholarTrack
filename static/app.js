@@ -42,7 +42,21 @@ const daysText = n => n < 0 ? `${-n} day${n === -1 ? "" : "s"} ago` : n === 0 ? 
 const bar = pct => `<div class="bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>`;
 const deadline = (label, d) => `<div class="row small"><span>${label}: <b>${nice(d.date)}</b></span>${badge(d.status, d.days_left < 0 ? "Expired" : daysText(d.days_left))}</div>`;
 const sourceBadge = i => i.is_demo ? '<span class="badge off">Demo record</span>' : '<span class="badge">Official scheme</span>';
-const link = (url, text) => `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${text} ↗</a>`;
+const safeUrl = url => {
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "https:" ? parsed.href : null;
+  } catch {
+    return null;
+  }
+};
+
+const link = (url, text) => {
+  const safe = safeUrl(url);
+  return safe
+    ? `<a href="${esc(safe)}" target="_blank" rel="noopener noreferrer">${esc(text)} ↗</a>`
+    : esc(text);
+};
 function provenance(i) {
   if (i.is_demo) return `<div class="why warn"><b>Demo record.</b> Fictional. There is no source to check.</div>`;
   return `<div class="why source"><b>Source check: ${nice(i.last_verified)}</b>
@@ -278,8 +292,10 @@ function openDetail(id) {
       ${i.documents.map(d => `<label class="check"><input type="checkbox" data-doc="${d.id}" ${d.completed ? "checked" : ""}>${esc(d.name)}</label>`).join("")}</div>
     ${started && !submitted && !ready ? '<p class="small muted">Tick every document to unlock "I have submitted".</p>' : ""}
     ${submitted ? `<p class="small">You recorded this as submitted on ${nice(i.submitted_on)}. ScholarTrack has not verified it with the provider.</p>` : ""}
-    <div class="row" style="justify-content:flex-start">
-      <a class="btn ghost" href="${esc(i.url)}" target="_blank" rel="noopener noreferrer">${i.is_demo ? "Open placeholder link (demo)" : "Visit official website"} ↗</a>${actions}</div></div>`;
+        <div class="row" style="justify-content:flex-start">
+      ${safeUrl(i.url) ? `<a class="btn ghost" href="${esc(safeUrl(i.url))}" target="_blank" rel="noopener noreferrer">${i.is_demo ? "Open placeholder link (demo)" : "Visit official website"} ↗</a>` : ""}
+      ${actions}
+    </div></div>`;
   if (!dialog.open) dialog.showModal();
 }
 
