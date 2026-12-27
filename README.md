@@ -2,11 +2,31 @@
 Smart Scholarship Discovery & Application Readiness Platform · Team QuadraTech · HLT-WEB-16
 
 ## Run it (Python 3.10+)
-    python -m venv .venv
-    source .venv/bin/activate        # Windows: .venv\Scripts\activate
-    pip install -r requirements.txt
-    python -m uvicorn app.main:app --reload
-Open http://127.0.0.1:8000 and create an account. Tests: `python -m pytest`
+
+### 1. Create a virtual environment
+python -m venv venv
+
+### 2. Activate it
+
+Windows CMD:
+venv\Scripts\activate.bat
+
+Windows PowerShell:
+.\venv\Scripts\Activate.ps1
+
+Linux/macOS:
+source venv/bin/activate
+
+### 3. Install dependencies
+pip install -r requirements.txt
+
+### 4. Start the application
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+
+Open http://127.0.0.1:8000
+
+### Run tests
+python -m pytest -v
 
 ## Stack
 HTML, CSS, JavaScript; Python with Starlette and Pydantic; SQLite through the built-in `sqlite3` module.
@@ -30,6 +50,7 @@ Official records carry `source_url`, `deadline_source_url`, `last_verified` and 
 because the profile cannot test conditions such as gender, board percentile or family circumstances.
 
 As checked on 2026-12-26: applications until **31 Dec 2026**, institute verification until **15 Jan 2027**.
+Always verify the latest application and institute verification deadlines on the official National Scholarship Portal before applying. Dates displayed in ScholarTrack are reference dates and may change.
 These dates do not update themselves. To change them, edit `data/scholarships.json` (including
 `last_verified`) and restart. Official records reload on every start; accounts and progress are kept.
 
@@ -49,5 +70,4 @@ and also deletes accounts.
 No email verification, password reset, login rate limit, admin panel or reminders. The sign-in token is kept
 in browser storage. Use HTTPS and address these before any public deployment.
 
-## Git
-    git init && git add . && git commit -m "ScholarTrack MVP"
+
