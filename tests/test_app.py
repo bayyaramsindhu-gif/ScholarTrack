@@ -156,3 +156,132 @@ def test_official_limits():
     assert any("Year of study" in r for r in check_eligibility(profile(year=2), pragati)["review"])
     assert any("Course" in r for r in check_eligibility(profile(course="BCA"), swanath)["review"])
     assert check_eligibility(profile(course="B.Com"), swanath)["result"] == "Not Eligible"
+
+def test_demo_deadline_update_preserves_student_progress(tmp_path, monkeypatch):
+    from app import db as db_module
+
+    project = Path(__file__).resolve().parent.parent
+    test_root = tmp_path / "project"
+    (test_root / "app").mkdir(parents=True)
+    (test_root / "data").mkdir()
+
+    (test_root / "app" / "schema.sql").write_text(
+        (project / "app" / "schema.sql").read_text(encoding="utf-8"),
+        encoding="utf-8"
+    )
+
+    data_path = test_root / "data" / "scholarships.json"
+    records = json.loads(
+        (project / "data" / "scholarships.json").read_text(encoding="utf-8")
+    )
+    data_path.write_text(json.dumps(records), encoding="utf-8")
+
+    monkeypatch.setattr(db_module, "ROOT", test_root)
+    monkeypatch.setenv("SCHOLARTRACK_DB", str(tmp_path / "deadline-test.db"))
+
+    db_module.init_db()
+
+    with db_module.connect() as conn:
+        student_id = conn.execute(
+            """INSERT INTO students
+            (full_name, email, password_hash, college, course, year,
+             marks_type, marks, income, category, state)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            ("Test Student", "test@example.com", "test-hash", "Demo College",
+             "B.Tech/B.E.", 1, "percentage", 80, 200000, "General", "Telangana")
+        ).lastrowid
+
+        scholarship = conn.execute(
+            "SELECT id FROM scholarships WHERE slug = 'attendance-care'"
+        ).fetchone()
+        scholarship_id = scholarship["id"]
+
+        document = conn.execute(
+            "SELECT id FROM scholarship_documents WHERE scholarship_id = ? LIMIT 1",
+            (scholarship_id,)
+        ).fetchone()
+        document_id = document["id"]
+
+        conn.execute(
+            "INSERT INTO applications (student_id, scholarship_id) VALUES (?, ?)",
+            (student_id, scholarship_id)
+        )
+        conn.execute(
+            "INSERT INTO document_progress (student_id, document_id) VALUES (?, ?)",
+            (student_id, document_id)
+        )
+
+    for record in records:
+        if record["slug"] == "attendance-care":
+            record["application_in_days"] = 15
+
+    data_path.write_text(json.dumps(records), encoding="utf-8")
+
+    db_module.init_db()
+
+    with db_module.connect() as conn:
+        updated = conn.execute(
+            "SELECT application_deadline FROM scholarships WHERE id = ?",
+            (scholarship_id,)
+        ).fetchone()
+
+        application = conn.execute(
+            "SELECT id FROM applications WHERE student_id = ? AND scholarship_id = ?",
+            (student_id, scholarship_id)
+        ).fetchone()
+
+        progress = conn.execute(
+            "SELECT document_id FROM document_progress WHERE student_id = ?",
+            (student_id,)
+        ).fetchone()
+
+        assert updated["application_deadline"] == (
+            db_module.today() + __import__("datetime").timedelta(days=15)
+        ).isoformat()
+        assert application is not None
+        assert progress["document_id"] == document_id
+
+def test_two_students_have_separate_document_progress(server):
+    student_a = call(
+        server, "/register", "POST",
+        {**STUDENT, "email": "student_a_test@example.com"}
+    )[1]["token"]
+
+    student_b = call(
+        server, "/register", "POST",
+        {**STUDENT, "email": "student_b_test@example.com"}
+    )[1]["token"]
+
+    scholarships_a = call(server, "/scholarships", token=student_a)[1]
+    target = next(s for s in scholarships_a if s["slug"] == "attendance-care")
+
+    scholarship_id = target["id"]
+    document_id = target["documents"][0]["id"]
+
+    assert call(
+        server, f"/applications/{scholarship_id}", "POST", token=student_a
+    )[0] == 200
+
+    assert call(
+        server, f"/applications/{scholarship_id}", "POST", token=student_b
+    )[0] == 200
+
+    call(
+        server, f"/documents/{document_id}", "PUT",
+        {"completed": True}, student_a
+    )
+
+    view_a = next(
+        s for s in call(server, "/scholarships", token=student_a)[1]
+        if s["id"] == scholarship_id
+    )
+
+    view_b = next(
+        s for s in call(server, "/scholarships", token=student_b)[1]
+        if s["id"] == scholarship_id
+    )
+
+    assert view_a["documents_done"] == 1
+    assert view_b["documents_done"] == 0
+    assert view_a["completion"] == 25
+    assert view_b["completion"] == 0
