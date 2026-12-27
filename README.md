@@ -178,9 +178,9 @@ The database connection string must be configured securely in the hosting provid
 
 ## 10. Project Structure
 
-```text
 ScholarTrack/
 ├── app/
+│   ├── __init__.py
 │   ├── main.py
 │   ├── db.py
 │   ├── models.py
@@ -189,15 +189,15 @@ ScholarTrack/
 │   └── schema_postgres.sql
 ├── data/
 │   └── scholarships.json
-├── frontend/
 ├── static/
+│   ├── app.js
+│   ├── index.html
+│   └── styles.css
 ├── tests/
-├── docs/
-├── backend/
+│   └── test_app.py
+├── .gitignore
 ├── requirements.txt
-├── README.md
-└── .gitignore
-```
+└── README.md
 
 ## 11. Demonstration Workflow
 
