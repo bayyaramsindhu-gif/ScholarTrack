@@ -1,73 +1,234 @@
 # ScholarTrack
-Smart Scholarship Discovery & Application Readiness Platform · Team QuadraTech · HLT-WEB-16
+## Smart Scholarship Discovery & Application Readiness Platform
 
-## Run it (Python 3.10+)
+**Team:** QuadraTech
+**College:** CMR College of Engineering & Technology (CMRCET)
+**Problem Statement:** HLT-WEB-16 – Scholarship Application Readiness
 
-### 1. Create a virtual environment
+**Live Application:** https://scholartrack-v380.onrender.com/
+
+---
+
+## 1. Overview
+
+ScholarTrack is a scholarship discovery and application readiness platform that helps students identify scholarship opportunities, understand eligibility requirements, prepare necessary documents, and track application deadlines.
+
+The platform provides a centralized dashboard to simplify scholarship discovery and application preparation.
+
+ScholarTrack is a tracking and readiness platform. It does not submit applications to external scholarship portals or guarantee scholarship approval.
+
+## 2. Key Features
+
+- **Student Registration and Login:** Individual student accounts and authentication.
+- **Scholarship Discovery:** Browse available scholarships with details about providers, award amounts and deadlines.
+- **Eligibility Screening:** Evaluate scholarship requirements against student profile information.
+- **Needs Review:** Highlight conditions that require additional verification.
+- **Document Checklist:** Track required documents and save document preparation progress.
+- **Application Tracking:** Monitor application preparation status.
+- **Deadline Tracker:** Track application and college verification deadlines separately.
+- **Student Profile:** Maintain personal and academic information.
+- **Persistent Storage:** Store student accounts, applications and progress in the configured database.
+
+## 3. Technology Stack
+
+| Component | Technology |
+|---|---|
+| Frontend | HTML, CSS, JavaScript |
+| Backend | Python, Starlette, Pydantic |
+| Database | SQLite / PostgreSQL |
+| PostgreSQL hosting | Neon |
+| Web hosting | Render |
+| Database connectivity | psycopg |
+| Testing | pytest |
+| Server | Uvicorn |
+
+**Note:** The backend uses Starlette and Pydantic; it does not use FastAPI or SQLAlchemy.
+
+## 4. Application Architecture
+
+The application follows a frontend–backend–database architecture.
+
+1. The frontend provides the student dashboard and interactive pages.
+2. JavaScript communicates with the backend through API requests.
+3. The Starlette backend handles authentication, scholarship discovery, eligibility screening, document tracking and applications.
+4. The database stores student information and application progress.
+5. The database configuration supports SQLite for local development and PostgreSQL for deployment.
+
+## 5. Database
+
+ScholarTrack supports two database configurations:
+
+- **SQLite:** Used for local development.
+- **PostgreSQL:** Used in the deployed application through Neon.
+
+PostgreSQL schema: `app/schema_postgres.sql`
+
+Database connection is configured using the `DATABASE_URL` environment variable.
+
+Never commit database passwords or connection strings to the repository.
+
+## 6. Scholarship Dataset
+
+The application currently includes 13 scholarship records:
+
+- 3 official scholarship scheme records.
+- 10 fictional demonstration records.
+
+Official scheme records include source references, verification dates and notes about conditions requiring confirmation.
+
+Demo records are fictional examples intended to demonstrate application features. They must not be presented as real scholarship opportunities.
+
+Scholarship dates and eligibility requirements can change. Students should verify current information through the relevant official portals before applying.
+
+## 7. Local Installation and Setup
+
+### Prerequisites
+
+- Python 3.10 or later
+- Git
+
+### Clone the repository
+
+```bash
+git clone https://github.com/bayyaramsindhu-gif/ScholarTrack.git
+cd ScholarTrack
+```
+
+### Create a virtual environment
+
+```bash
 python -m venv venv
+```
 
-### 2. Activate it
-
-Windows CMD:
-venv\Scripts\activate.bat
+### Activate the environment
 
 Windows PowerShell:
+
+```powershell
 .\venv\Scripts\Activate.ps1
+```
 
 Linux/macOS:
+
+```bash
 source venv/bin/activate
+```
 
-### 3. Install dependencies
+### Install dependencies
+
+```bash
 pip install -r requirements.txt
+```
 
-### 4. Start the application
+### Initialize and run the application
+
+```bash
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
 
-Open http://127.0.0.1:8000
+Open:
 
-### Run tests
+http://127.0.0.1:8000
+
+By default, local development uses SQLite when `DATABASE_URL` is not configured.
+
+## 8. Running Tests
+
+Run the test suite using:
+
+```bash
 python -m pytest -v
+```
 
-## Stack
-HTML, CSS, JavaScript; Python with Starlette and Pydantic; SQLite through the built-in `sqlite3` module.
-**This is not FastAPI or SQLAlchemy.** FastAPI is built on Starlette and Pydantic, so porting the routes is
-straightforward; replacing the SQL with SQLAlchemy models is the larger job.
+The project includes tests for application workflows and database-related behavior.
 
-## Layout
-    app/schema.sql   tables, keys, constraints
-    app/rules.py     eligibility, deadline and status rules (pure functions)
-    app/models.py    input validation
-    app/db.py        connection and seeding
-    app/main.py      REST API
-    static/          single-page frontend
-    data/            scholarship records
-    tests/           rule tests and a full API journey
+## 9. Deployment
 
-## Data
-13 records: **3 official schemes** (AICTE Pragati Degree, AICTE Swanath Degree, PM-USP CSSS) and **10 fictional demo records**.
-Official records carry `source_url`, `deadline_source_url`, `last_verified` and `verification_notes`
-(open questions, also shown in the app). They cover fresh applications only and never return "Eligible",
-because the profile cannot test conditions such as gender, board percentile or family circumstances.
+ScholarTrack is deployed using:
 
-As checked on 2026-12-26: applications until **31 Dec 2026**, institute verification until **15 Jan 2027**.
-Always verify the latest application and institute verification deadlines on the official National Scholarship Portal before applying. Dates displayed in ScholarTrack are reference dates and may change.
-These dates do not update themselves. To change them, edit `data/scholarships.json` (including
-`last_verified`) and restart. Official records reload on every start; accounts and progress are kept.
+- **Hosting:** Render Web Service (Free instance)
+- **Database:** Neon PostgreSQL
+- **Source control:** GitHub
 
-Demo deadlines count from when each record is first added. Deleting `scholartrack.db` resets them
-and also deletes accounts.
+Live application:
 
-`"courses": ["BCA?"]` or `"years": ["2?"]` means "possible but unconfirmed" and gives Needs Review.
+https://scholartrack-v380.onrender.com/
 
-## Three-minute demo
-1. Register with a CGPA and no percentage equivalent: marks-based awards show Needs Review.
-2. Add the equivalent under My Profile: results update.
-3. Open an official scheme to show its sources, then Campus Care Bursary: college verification closes *before* the application.
-4. Start Tech Futures (needs a B.Tech, BCA, MCA or M.Tech profile), tick documents, watch status change.
-5. Show Dashboard and Deadlines.
+### Render configuration
 
-## Limits (say these if judges ask)
-No email verification, password reset, login rate limit, admin panel or reminders. The sign-in token is kept
-in browser storage. Use HTTPS and address these before any public deployment.
+Build command:
 
+```bash
+pip install -r requirements.txt
+```
 
+Start command:
+
+```bash
+uvicorn app.main:app --host 0.0.0.0 --port $PORT
+```
+
+Environment variable:
+
+```text
+DATABASE_URL=<your PostgreSQL connection string>
+```
+
+The database connection string must be configured securely in the hosting provider's environment settings.
+
+## 10. Project Structure
+
+```text
+ScholarTrack/
+├── app/
+│   ├── main.py
+│   ├── db.py
+│   ├── models.py
+│   ├── rules.py
+│   ├── schema.sql
+│   └── schema_postgres.sql
+├── data/
+│   └── scholarships.json
+├── frontend/
+├── static/
+├── tests/
+├── docs/
+├── backend/
+├── requirements.txt
+├── README.md
+└── .gitignore
+```
+
+## 11. Demonstration Workflow
+
+A demonstration of ScholarTrack can cover:
+
+1. Register a student account and log in.
+2. View the dashboard and scholarship recommendations.
+3. Discover scholarships and inspect eligibility requirements.
+4. Open scholarship details and review official source references.
+5. Track required documents using the checklist.
+6. View application progress in My Applications.
+7. Review application and college verification deadlines.
+8. Update profile information and verify persistence after signing in again.
+
+## 12. Current Limitations
+
+- Some scholarship conditions require manual verification against official guidelines.
+- Demo scholarship records are fictional.
+- Scholarship deadline information is reference data and does not automatically update from official portals.
+- ScholarTrack does not submit applications to external portals.
+- Email verification, password recovery and automated deadline reminders are not currently implemented.
+
+## 13. Team QuadraTech
+
+**Institution:** CMR College of Engineering & Technology (CMRCET)
+
+- Bayyaram Sindhuja
+- B. Sneha
+- T. Sadhvika
+- S. Gayathri
+
+---
+
+**ScholarTrack – Making Scholarship Discovery and Application Preparation Easier.**
