@@ -54,20 +54,45 @@ def test_deadlines_status_and_money():
     assert rupees(2500000) == "₹25,00,000" and rupees(500) == "₹500"
 
 
+
 @pytest.fixture(scope="module")
 def server(tmp_path_factory):
     os.environ["SCHOLARTRACK_DB"] = str(tmp_path_factory.mktemp("db") / "test.db")
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         port = s.getsockname()[1]
+
     srv = uvicorn.Server(uvicorn.Config(app, port=port, log_level="error"))
     thread = threading.Thread(target=srv.run, daemon=True)
     thread.start()
+
     while not srv.started:
         time.sleep(0.05)
+
     yield f"http://127.0.0.1:{port}/api"
+
     srv.should_exit = True
     thread.join()
+
+    # Remove only the accounts created by these tests.
+    from app.db import connect, execute
+
+    test_emails = (
+        "asha@example.com",
+        "ravi@example.com",
+        "student_a_test@example.com",
+        "student_b_test@example.com",
+        "owner_test@example.com",
+        "other_test@example.com",
+    )
+
+    with connect() as conn:
+        execute(
+            conn,
+            "DELETE FROM students WHERE LOWER(email) IN "
+            "(?, ?, ?, ?, ?, ?)",
+            test_emails,
+        )
 
 
 def call(base, path, method="GET", data=None, token=None):
@@ -178,7 +203,7 @@ def test_demo_deadline_update_preserves_student_progress(tmp_path, monkeypatch):
 
     monkeypatch.setattr(db_module, "ROOT", test_root)
     monkeypatch.setenv("SCHOLARTRACK_DB", str(tmp_path / "deadline-test.db"))
-
+    monkeypatch.delenv("DATABASE_URL", raising=False)
     db_module.init_db()
 
     with db_module.connect() as conn:
